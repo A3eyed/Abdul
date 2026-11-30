@@ -1,6 +1,6 @@
 # Evolution proposal
 
-**Generated:** 2026-11-29T11:27:43.958578+00:00
+**Generated:** 2026-11-30T12:54:48.337085+00:00
 
 **Requires human approval before merge.**
 
