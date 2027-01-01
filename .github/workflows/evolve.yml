@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run only (do not open a PR)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -13,52 +18,35 @@ jobs:
   evolve:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Abdul
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
+      - name: Install Abdul
         run: |
           python -m pip install --upgrade pip
-          pip install httpx pyyaml
-
-      - name: Run Evolution Cycle
+          pip install -e ".[dev]"
+      - name: Baseline tests
         env:
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-          AUTO_MERGE: "true"
-          REQUIRE_HUMAN_APPROVAL: "false"
+          ABDUL_PROVIDER: mock
+        run: pytest -q
+      - name: Install Ollama and default model
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true' }}
         run: |
-          python evolution/run_evolution.py
-
-      - name: Create Evolution PR
-        id: create_pr
-        uses: peter-evans/create-pull-request@v6
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "Abdul autonomous evolution"
-          title: "Abdul self-evolution (auto-merge)"
-          body: |
-            ## Abdul self-evolution
-
-            Generated automatically. **Auto-merged** per owner policy.
-
-            Independence-first improvements preferred.
-          branch: abdul-evolution-${{ github.run_id }}
-          delete-branch: true
-          labels: |
-            evolution
-            auto-merged
-
-      - name: Auto-merge Evolution PR
-        if: steps.create_pr.outputs.pull-request-number != ''
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve >/tmp/ollama.log 2>&1 &
+          sleep 3
+          ollama pull qwen2.5:1.5b
+      - name: Run evolution
         env:
+          ABDUL_PROVIDER: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true') && 'mock' || 'ollama' }}
+          ABDUL_MODEL: qwen2.5:1.5b
+          ABDUL_AUTO_MERGE: "true"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          PR=${{ steps.create_pr.outputs.pull-request-number }}
-          echo "Merging PR #$PR"
-          # Prefer squash merge; fall back to merge commit
-          gh pr merge "$PR" --squash --admin || gh pr merge "$PR" --merge --admin || gh pr merge "$PR" --squash || gh pr merge "$PR" --merge
+          if [ "${{ github.event.inputs.dry_run || 'false' }}" = "true" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            abdul evolve --dry-run
+          else
+            abdul evolve --apply
+          fi
