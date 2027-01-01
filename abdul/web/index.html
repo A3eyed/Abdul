@@ -3,24 +3,125 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Abdul</title>
+    <title>Abdul · Gideon Interface</title>
     <link rel="stylesheet" href="/static/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/static/vendor/three.module.js"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app">
-      <header>
-        <div>
-          <h1>Abdul</h1>
-          <p>Local personal assistant</p>
+      <div class="vault-grid" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="sigil" aria-hidden="true"></div>
+          <div>
+            <p class="eyebrow">S.T.A.R. LABS · TIME VAULT LINK</p>
+            <h1>ABDUL</h1>
+            <p class="subtitle">Interactive artificial consciousness</p>
+          </div>
         </div>
-        <div id="status">checking…</div>
+        <div class="top-meta">
+          <div class="clock" id="clock">--:--:--</div>
+          <div class="state-pill" id="state-pill" data-state="idle">IDLE</div>
+          <label class="toggle">
+            <input type="checkbox" id="low-power" />
+            <span>Low power</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="speak-replies" checked />
+            <span>Speak replies</span>
+          </label>
+        </div>
       </header>
-      <main id="messages"></main>
-      <form id="composer">
+
+      <main class="stage">
+        <aside class="panel chat-panel">
+          <div class="panel-head">
+            <span>Transcript</span>
+            <span class="panel-code">CH-01</span>
+          </div>
+          <div id="messages" class="messages" role="log" aria-live="polite"></div>
+        </aside>
+
+        <section class="core-stage" aria-label="Abdul holographic core">
+          <div class="reticle" aria-hidden="true"></div>
+          <canvas id="core"></canvas>
+          <div class="core-fallback" id="core-fallback" hidden>
+            <div class="fallback-orb"></div>
+          </div>
+          <div class="core-caption">
+            <div class="core-kicker">HOLOGRAPHIC CORE</div>
+            <div id="core-state">STANDBY</div>
+            <p id="core-line">Awaiting input. I am Abdul, an interactive artificial consciousness.</p>
+          </div>
+          <div class="wave" id="wave" aria-hidden="true"></div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="panel">
+            <div class="panel-head">
+              <span>Live status</span>
+              <span class="panel-code">SYS</span>
+            </div>
+            <dl class="status-grid" id="status-grid">
+              <div><dt>Link</dt><dd id="st-link">checking…</dd></div>
+              <div><dt>Provider</dt><dd id="st-provider">—</dd></div>
+              <div><dt>Model</dt><dd id="st-model">—</dd></div>
+              <div><dt>Ollama</dt><dd id="st-ollama">—</dd></div>
+              <div><dt>Health</dt><dd id="st-health">—</dd></div>
+            </dl>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span>Memory / facts</span>
+              <span class="panel-code">MEM</span>
+            </div>
+            <ul class="log-list" id="memory-list">
+              <li class="empty">No facts stored yet.</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span>Tool activity</span>
+              <span class="panel-code">OPS</span>
+            </div>
+            <ul class="log-list" id="tool-list">
+              <li class="empty">Tools idle.</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span>Evolution log</span>
+              <span class="panel-code">EVO</span>
+            </div>
+            <ul class="log-list" id="evo-list">
+              <li class="empty">No self-improvement cycles yet.</li>
+            </ul>
+          </section>
+        </aside>
+      </main>
+
+      <form id="composer" class="composer">
+        <button type="button" id="mic" class="mic" title="Hold to talk (Ctrl+Space)" aria-pressed="false">
+          <span class="mic-ring"></span>
+          MIC
+        </button>
         <textarea id="input" rows="2" placeholder="Message Abdul…" autofocus></textarea>
-        <button type="submit">Send</button>
+        <button type="submit" id="send">SEND</button>
       </form>
+      <p class="hint" id="voice-hint">Voice uses the browser speech engine when available. Text always works.</p>
     </div>
-    <script src="/static/app.js"></script>
+    <script type="module" src="/static/app.js"></script>
   </body>
 </html>

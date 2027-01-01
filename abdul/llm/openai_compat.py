@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+
 import httpx
 
 from abdul.llm.base import ChatMessage, LLMError, LLMResponse
@@ -63,6 +66,42 @@ class OpenAICompatClient:
             raise LLMError(f"{self.provider} returned an unexpected payload") from exc
         return LLMResponse(content=content.strip(), model=self.model, provider=self.provider, raw=data)
 
+    def chat_stream(self, messages: list[ChatMessage], temperature: float = 0.2) -> Iterator[str]:
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            **self.extra_headers,
+        }
+        payload = {
+            "model": self.model,
+            "messages": [m.as_dict() for m in messages],
+            "temperature": temperature,
+            "stream": True,
+        }
+        url = f"{self.base_url}/chat/completions"
+        try:
+            with httpx.stream("POST", url, headers=headers, json=payload, timeout=self.timeout) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line:
+                        continue
+                    if line.startswith("data:"):
+                        line = line[5:].strip()
+                    if line == "[DONE]":
+                        break
+                    try:
+                        data = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    try:
+                        piece = data["choices"][0].get("delta", {}).get("content") or ""
+                    except Exception:
+                        piece = ""
+                    if piece:
+                        yield piece
+        except Exception as exc:
+            raise LLMError(f"{self.provider} stream failed: {exc}") from exc
+
 
 class AnthropicClient:
     provider = "anthropic"
@@ -100,3 +139,9 @@ class AnthropicClient:
         blocks = data.get("content") or []
         content = "".join(b.get("text", "") for b in blocks if isinstance(b, dict))
         return LLMResponse(content=content.strip(), model=self.model, provider=self.provider, raw=data)
+
+    def chat_stream(self, messages: list[ChatMessage], temperature: float = 0.2) -> Iterator[str]:
+        content = self.chat(messages, temperature=temperature).content or ""
+        step = 28
+        for index in range(0, len(content), step):
+            yield content[index : index + step]

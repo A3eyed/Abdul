@@ -37,7 +37,7 @@ abdul = "abdul.cli:main"
 include = ["abdul*"]
 
 [tool.setuptools.package-data]
-abdul = ["web/*"]
+abdul = ["web/*", "web/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

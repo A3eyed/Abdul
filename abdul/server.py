@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from abdul.agent import Agent
 from abdul.config import load_settings
+from abdul.evolution.log import read_history
 from abdul.evolution.loop import run_evolution
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -82,6 +84,24 @@ def chat(req: ChatRequest):
     }
 
 
+@app.post("/chat/stream")
+def chat_stream(req: ChatRequest):
+    def generate():
+        try:
+            for event in agent.chat_events(req.message, session_id=req.session_id):
+                name = str(event.get("event") or "message")
+                yield f"event: {name}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+        except Exception as exc:
+            payload = {"event": "error", "message": str(exc)}
+            yield f"event: error\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.get("/sessions")
 def sessions():
     return {"sessions": agent.memory.list_sessions()}
@@ -105,6 +125,12 @@ def remember(req: RememberRequest):
 @app.get("/tick")
 def tick():
     return agent.tick()
+
+
+@app.get("/evolution")
+def evolution_logs(limit: int = 20):
+    capped = max(1, min(int(limit or 20), 100))
+    return {"logs": read_history(settings.evolution_log_dir, limit=capped)}
 
 
 @app.post("/evolve")
