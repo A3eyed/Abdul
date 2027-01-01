@@ -23,6 +23,9 @@ def test_health_and_chat(tmp_settings, memory, monkeypatch):
     assert index.status_code == 200
     assert "Abdul" in index.text
     assert "holographic" in index.text.lower() or "Gideon" in index.text
+    assert "MACHELA LABS" in index.text
+    assert "S.T.A.R." not in index.text
+    assert "STAR LABS" not in index.text.upper()
 
 
 def test_chat_stream_and_static_assets(tmp_settings, memory):
