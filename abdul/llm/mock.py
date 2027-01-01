@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from abdul.llm.base import ChatMessage, LLMResponse
 
@@ -35,3 +35,9 @@ class MockLLM:
             else:
                 content = f'{{"final": "Mock reply to: {last[:200]}"}}'
         return LLMResponse(content=content, model=self.model, provider=self.provider)
+
+    def chat_stream(self, messages: list[ChatMessage], temperature: float = 0.2) -> Iterator[str]:
+        content = self.chat(messages, temperature=temperature).content or ""
+        step = 18
+        for index in range(0, len(content), step):
+            yield content[index : index + step]

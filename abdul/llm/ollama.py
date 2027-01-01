@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+
 import httpx
 
 from abdul.llm.base import ChatMessage, LLMError, LLMResponse
@@ -45,3 +48,28 @@ class OllamaClient:
         data = r.json()
         content = (data.get("message") or {}).get("content") or data.get("response") or ""
         return LLMResponse(content=content.strip(), model=self.model, provider=self.provider, raw=data)
+
+    def chat_stream(self, messages: list[ChatMessage], temperature: float = 0.2) -> Iterator[str]:
+        payload = {
+            "model": self.model,
+            "messages": [m.as_dict() for m in messages],
+            "stream": True,
+            "options": {"temperature": temperature},
+        }
+        try:
+            with httpx.stream("POST", f"{self.base_url}/api/chat", json=payload, timeout=self.timeout) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line:
+                        continue
+                    try:
+                        data = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    piece = (data.get("message") or {}).get("content") or data.get("response") or ""
+                    if piece:
+                        yield piece
+                    if data.get("done"):
+                        break
+        except Exception as exc:
+            raise LLMError(f"Ollama stream failed: {exc}") from exc

@@ -7,7 +7,7 @@ Core inference runs on free open-source models through **Ollama** (default) or *
 ## What you get
 
 - CLI chat: `abdul chat`
-- Local web UI: `abdul serve` → http://127.0.0.1:8080
+- Local web UI: `abdul serve` → http://127.0.0.1:8080 (Gideon-style holographic HUD)
 - Persistent SQLite memory for conversations, facts, and reminders
 - Tools: DuckDuckGo/SearXNG web search, file read/write, Python execution, shell, GitHub
 - Self-improvement loop with tests, rollback, change logs, and optional auto-merge
@@ -52,12 +52,14 @@ source .venv/bin/activate
 abdul doctor          # check Ollama and config
 abdul chat            # interactive CLI
 abdul chat "Remember that my name is Abdallah"
-abdul serve           # web UI on http://127.0.0.1:8080
+abdul serve           # Gideon HUD on http://127.0.0.1:8080
 abdul memory --query Abdallah
 abdul evolve --dry-run
 ```
 
 In chat, `/memory` lists stored facts, `/tick` shows due reminders, and `/quit` exits.
+
+The web UI is a local holographic HUD: a particle core in the center, transcript on the left, and status, memory, tools, and evolution logs on the right. Type and press Enter, or hold **MIC** / **Ctrl+Space** to talk. Replies can be spoken with the browser voice. Turn on **Low power** on modest PCs. Three.js is vendored under `abdul/web/vendor/`, so the page works offline.
 
 ## Configuration
 

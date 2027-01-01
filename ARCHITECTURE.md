@@ -3,7 +3,7 @@
 Abdul is a local agent runtime.
 
 ```
-CLI / Web UI
+CLI / Web UI (Gideon HUD, `/chat` and `/chat/stream`)
     -> Agent loop
         -> Memory (SQLite)
         -> Tools (search, files, code, GitHub)
