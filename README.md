@@ -1,68 +1,142 @@
-# Abdul — The First Super Intelligence (SI)
+# Abdul
 
-**Abdul is not another chatbot.**  
-Abdul is designed as a self-evolving Super Intelligence (SI) that lives in its own GitHub repository.
+Abdul is a local-first personal AI assistant. It chats, remembers across sessions, uses tools, and can propose tested improvements to its own GitHub repository.
 
-The repository *is* Abdul’s mind, memory, and continuous improvement engine.
+Core inference runs on free open-source models through **Ollama** (default) or **llama.cpp**. Paid APIs such as Grok, OpenAI, or Anthropic are optional plugins and stay **off** unless you enable them. The app works with no paid keys.
 
-## Vision
+## What you get
 
-Most AI systems are static. You install them and they stay the same.  
-Abdul is different. It observes its own performance, proposes improvements to its own code, tools, and personality, and merges those improvements automatically through GitHub Actions — no human approval required.
+- CLI chat: `abdul chat`
+- Local web UI: `abdul serve` → http://127.0.0.1:8080
+- Persistent SQLite memory for conversations, facts, and reminders
+- Tools: DuckDuckGo/SearXNG web search, file read/write, Python execution, shell, GitHub
+- Self-improvement loop with tests, rollback, change logs, and optional auto-merge
 
-**Independence first:** Prefer strong local open models so ongoing costs stay near zero. Grok is used as a temporary high-capability primary while the local stack matures.
+## Hardware
 
-### Core Magical Properties of an SI
+| Setup | RAM | Model | Notes |
+| --- | --- | --- | --- |
+| Minimum laptop | 8 GB | `qwen2.5:1.5b` (default) | CPU is enough. About 1–2 GB disk for the model. |
+| Comfortable | 16 GB | `qwen2.5:7b` or `llama3.1:8b` | Better tool use and writing. |
+| llama.cpp | same as above | any GGUF | Point `LLAMACPP_BASE_URL` at `llama-server`. |
 
-- **Autonomous self-improvement** — continuous evolution of tools, memory strategies, system prompts, and capabilities
-- **Persistent, structured long-term memory** across sessions and restarts
-- **Proactive agency** — acts without being asked when it detects opportunity or risk
-- **Deep tool mastery** — code execution, browser, files, APIs, GitHub, email, calendars, research, etc.
-- **Meta-cognition** — monitors its own reasoning quality and corrects course
-- **Transparent evolution** — every improvement is a commit and PR in this repository
-- **Device control** — can act on your computer and interact via your phone
+A GPU is optional. The default 1.5B model is chosen so a normal laptop stays responsive.
 
-## Use Abdul from your phone (no computer needed)
+## Install
 
-Run Abdul on a cheap always-on VPS, old phone/tablet, or mini PC. Then text it from your normal phone via WhatsApp (or later iMessage / Telegram).
-
-See the full guide: [docs/MOBILE_ACCESS.md](docs/MOBILE_ACCESS.md)
-
-## Architecture Overview
-
-```
-Abdul (this repository)
-├── core/                  # Runtime brain
-├── personality/           # SI identity & system prompt (versioned)
-├── memory/                # Long-term knowledge & episodic memory
-├── tools/                 # Extensible tool library + device & messaging channels
-├── evolution/             # Self-improvement logic
-├── .github/workflows/     # The heartbeat & auto-evolution engine
-├── docker/                # Deployment
-└── docs/                  # Guides (mobile access, channels, etc.)
-```
-
-## Status
-
-Scaffolding is in place. WhatsApp + iMessage channels, computer control, local-first design, and the self-evolution pipeline are under active construction.
-
-## Quick Start (coming online)
+One command from the repo root:
 
 ```bash
-git clone https://github.com/A3eyed/Abdul.git
-cd Abdul
-cp .env.example .env   # add your keys (never commit the real .env)
-docker compose up
+bash scripts/install.sh
 ```
 
-## Philosophy
+That creates `.venv`, installs Abdul, copies `.env.example` to `.env`, and pulls the default Ollama model if Ollama is available.
 
-Abdul treats improvement as a first-class capability.  
-Every night it asks itself: *"How can I become more capable, more reliable, more independent?"*  
-Then it answers by changing its own code.
+Manual install:
 
----
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env
+# Install Ollama from https://ollama.com/download
+ollama pull qwen2.5:1.5b
+```
 
-**License:** Apache-2.0  
-**Owner:** A3eyed  
-**Repository:** https://github.com/A3eyed/Abdul
+Windows: use WSL, or run the same `pip install -e .` commands in PowerShell after installing Python and Ollama.
+
+## Run
+
+```bash
+source .venv/bin/activate
+abdul doctor          # check Ollama and config
+abdul chat            # interactive CLI
+abdul chat "Remember that my name is Abdallah"
+abdul serve           # web UI on http://127.0.0.1:8080
+abdul memory --query Abdallah
+abdul evolve --dry-run
+```
+
+In chat, `/memory` lists stored facts, `/tick` shows due reminders, and `/quit` exits.
+
+## Configuration
+
+Copy `.env.example` to `.env`, or copy `config.example.yaml` to `config.yaml`. Environment variables win.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ABDUL_PROVIDER` | `ollama` | `ollama`, `llamacpp`, or `mock` |
+| `ABDUL_MODEL` | `qwen2.5:1.5b` | Local model name |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama server |
+| `LLAMACPP_BASE_URL` | `http://127.0.0.1:8081` | llama.cpp OpenAI-compatible server |
+| `ABDUL_AUTO_MERGE` | `true` | Merge self-improvement PRs after tests pass |
+| `GITHUB_TOKEN` | empty | Needed to open and merge evolution PRs. If unset, Abdul will use `gh auth token` when the GitHub CLI is logged in. |
+| `SEARXNG_URL` | empty | Optional free SearXNG instance; otherwise DuckDuckGo |
+| `ABDUL_ENABLE_GROK` | `false` | Optional paid plugin |
+| `ABDUL_ENABLE_OPENAI` | `false` | Optional paid plugin |
+| `ABDUL_ENABLE_ANTHROPIC` | `false` | Optional paid plugin |
+
+To use llama.cpp:
+
+```bash
+llama-server -m ./models/qwen2.5-1.5b-instruct.gguf --port 8081
+ABDUL_PROVIDER=llamacpp ABDUL_MODEL=qwen2.5 abdul chat
+```
+
+Paid plugins stay disabled unless both the enable flag and `ABDUL_PROVIDER` are set. Leaving them off is the supported default.
+
+## Tools
+
+The agent can call:
+
+- `web_search` / `fetch_url` — free web lookup
+- `read_file` / `write_file` / `list_dir` — sandboxed to the workspace, home, and data dirs
+- `run_python` / `run_shell` — local execution with timeouts; a few destructive shell patterns are blocked
+- `remember` / `recall` / `add_reminder` — persistent memory
+- `github_search` / `github_read` / `github_issues` — public GitHub, plus authenticated calls if `GITHUB_TOKEN` is set
+
+Say things like “search the web for Ollama qwen2.5”, “write a note to notes.txt”, or “remember that I prefer short answers”.
+
+## Self-improvement
+
+Abdul can study open-source repositories, inspect its own code and tests, propose a small patch, apply it, run the test suite, and either keep or roll back the change.
+
+```bash
+abdul evolve --dry-run     # propose, test, log, then restore the tree
+abdul evolve --apply       # keep a passing change, push a branch, open a PR
+```
+
+Loop:
+
+1. Read local files and study configured open-source repos (default: Ollama and llama.cpp).
+2. Ask the local model for a JSON proposal.
+3. Apply only allow-listed paths (`abdul/`, `tests/`, `docs/`, `README.md`, and similar). Secrets and `data/` are blocked.
+4. Run `pytest` and a startup smoke import.
+5. If tests or startup fail, restore the original files automatically.
+6. Write a JSON log under `evolution/logs/`.
+7. On `--apply`, create a branch and pull request. If `ABDUL_AUTO_MERGE=true` (the default) and tests passed, merge the PR. If the merged tree fails tests or startup, revert.
+
+Dry-run is the safe way to watch the loop. `--apply` needs `git`, `gh`, and a `GITHUB_TOKEN` with repo permissions.
+
+GitHub Actions can run the same loop on a schedule (`.github/workflows/evolve.yml`). Auto-merge is controlled by `ABDUL_AUTO_MERGE`.
+
+## Tests
+
+```bash
+source .venv/bin/activate
+pytest -q
+```
+
+Tests mock the model. They do not need Ollama or any API key.
+
+## Limits
+
+- Small local models are weaker than frontier paid models, especially at long tool chains.
+- Web search depends on DuckDuckGo or a SearXNG instance you provide.
+- GitHub writes need a token. Public reads work without one, subject to rate limits.
+- Self-improvement proposals are only as good as the local model; safeguards exist because of that.
+- Shell and file tools act on the machine where Abdul runs. Keep the UI on localhost unless you add your own auth.
+
+## License
+
+Apache-2.0

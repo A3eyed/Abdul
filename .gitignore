@@ -3,6 +3,7 @@
 .env.local
 *.key
 *.pem
+config.yaml
 
 # Data & memory
 data/
@@ -16,14 +17,18 @@ __pycache__/
 *$py.class
 .venv/
 venv/
-.env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
 
-# Node / frontend
+# Node / frontend leftovers
 node_modules/
 dist/
 
-# Docker
+# Logs
 *.log
+evolution/logs/*.json
+evolution/logs/history.jsonl
 
 # OS
 .DS_Store

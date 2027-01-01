@@ -1,52 +1,42 @@
-# Abdul Architecture — Independence First
+# Abdul architecture
 
-## Design Goals (Updated)
+Abdul is a local agent runtime.
 
-- **Independent & self-sufficient**: Default to strong open-weight models running locally. Minimize or eliminate ongoing paid API costs.
-- **Self-improving**: Continuous autonomous evolution of tools, memory, prompts, and local model adapters via GitHub Actions (no human approval).
-- **Device control**: Able to act on the user's computer and (where possible) mobile phone when instructed.
-- **Temporary primary**: Grok (xAI) is used as the high-capability reasoning core while the local stack matures.
+```
+CLI / Web UI
+    -> Agent loop
+        -> Memory (SQLite)
+        -> Tools (search, files, code, GitHub)
+        -> LLM client (Ollama default, llama.cpp optional, paid plugins off)
+    -> Evolution loop
+        -> study OSS + own repo
+        -> propose patch
+        -> test + smoke
+        -> rollback or PR / auto-merge
+        -> log
+```
 
-## Model Strategy
+## Inference
 
-1. **Local-first** (preferred for cost & independence)
-   - Strong open models via Ollama / vLLM / llama.cpp
-   - Fine-tuned / adapted over time on Abdul's own experience
+`abdul.llm.factory.build_llm` selects a client from `ABDUL_PROVIDER`.
 
-2. **Temporary primary** (current)
-   - Grok via xAI API for complex reasoning and planning
-   - Used until local models + scaffolding are strong enough
+- `ollama` talks to `/api/chat`
+- `llamacpp` talks to an OpenAI-compatible `/v1/chat/completions`
+- `mock` is for tests
+- `openai`, `grok`, and `anthropic` raise unless the matching `ABDUL_ENABLE_*` flag is true
 
-3. **Routing**
-   - Easy tasks → local models
-   - Hard reasoning / planning → Grok (for now)
-   - Progressive reduction of external calls as local capability grows
+No paid key is read unless a paid provider is explicitly enabled.
 
-## Device Control
+## Memory
 
-### Computer
-- Shell execution
-- Browser automation (Playwright)
-- File system access
-- Application control
-- Screen / UI interaction (where safe)
+SQLite stores sessions, messages, facts (with FTS5), and reminders under `data/abdul.sqlite`. The same database is reused across CLI and web sessions.
 
-### Mobile Phone
-- Primary practical channels: Telegram / Discord / WhatsApp bots that can receive commands and return results
-- Optional advanced: companion app, Tasker/Shortcuts integration, or limited remote control (subject to OS restrictions)
-- Full arbitrary control of a locked phone is intentionally limited for security
+## Evolution safeguards
 
-Abdul will only perform device actions when explicitly instructed or when a standing permission is granted.
-
-## Self-Improvement Loop
-
-- Nightly evolution cycle (GitHub Actions)
-- Generates improvements to tools, memory, prompts, local adapters
-- Auto-tests and auto-merges
-- Logs every change in the repository (the living mind of Abdul)
-
-## Security Notes
-
-- Real API keys must **never** be committed to the repository.
-- Use `.env` (gitignored) or GitHub Secrets.
-- Device control tools require explicit user permission scopes.
+- Path allow-list
+- File and line caps
+- Tests before accept
+- Startup smoke import
+- Snapshot restore on failure
+- Post-merge revert if the merged tree breaks
+- JSON logs for every cycle
